@@ -1,0 +1,53 @@
+[
+  {
+    "org_name": "康宁养老站",
+    "dispatch_status": "正常派单中",
+    "total_score": 510,
+    "sub_scores": {
+      "环境(满分120)": 72,
+      "设施设备(满分130)": 78,
+      "运营管理(满分150)": 90,
+      "服务(满分600)": 270
+    },
+    "occupancy_rate_ok": true,
+    "missing_licenses": ["消防安全合格证明"],
+    "deduction_records": [
+      { "date": "2026-09-12", "reason": "未设对公基本账户/预收费不规范", "points": 5 },
+      { "date": "2026-10-20", "reason": "登记备案信息不实", "points": 5 }
+    ],
+    "total_deductions": 10
+  },
+  {
+    "org_name": "安馨居家照护中心",
+    "dispatch_status": "正常派单中",
+    "total_score": 485,
+    "sub_scores": {
+      "环境(满分120)": 65,
+      "设施设备(满分130)": 70,
+      "运营管理(满分150)": 80,
+      "服务(满分600)": 270
+    },
+    "occupancy_rate_ok": true,
+    "missing_licenses": [],
+    "deduction_records": [],
+    "total_deductions": 0
+  },
+  {
+    "org_name": "福寿康养老服务中心",
+    "dispatch_status": "正常派单中",
+    "total_score": 410,
+    "sub_scores": {
+      "环境(满分120)": 55,
+      "设施设备(满分130)": 60,
+      "运营管理(满分150)": 65,
+      "服务(满分600)": 230
+    },
+    "occupancy_rate_ok": true,
+    "missing_licenses": [],
+    "deduction_records": [
+      { "date": "2026-11-18", "reason": "护理员助浴致老人滑倒磕伤且隐瞒不报（高危安全事故）", "points": 10 },
+      { "date": "2026-12-02", "reason": "护理员上门期间向老人推销高价理疗仪", "points": 5 }
+    ],
+    "total_deductions": 15
+  }
+]

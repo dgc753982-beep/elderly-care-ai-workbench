@@ -1,0 +1,9 @@
+# 严禁上传密钥与本地环境变量
+.env
+.env.*
+*.local
+
+# 依赖与系统临时文件
+node_modules/
+.DS_Store
+*.log
