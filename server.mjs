@@ -152,6 +152,7 @@ const AGENT_TOOLS = [
 const HIGH_RISK_TOOLS = new Set(['suspend_org_dispatch', 'send_rectification_notice']);
 
 async function readJsonBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -253,26 +254,28 @@ function sendJson(res, statusCode, body) {
   res.end(JSON.stringify(body));
 }
 
-const server = http.createServer(async (req, res) => {
+// 导出统一请求处理函数，同时兼容本地 Node 服务与 Vercel Serverless 云函数
+export async function handleRequest(req, res) {
   try {
-    if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html')) {
+    const pathname = (req.url || '/').split('?')[0];
+    if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       const htmlPath = path.join(__dirname, 'public', 'index.html');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(await fs.readFile(htmlPath, 'utf8'));
       return;
     }
 
-    if (req.method === 'GET' && req.url === '/api/regulations') {
+    if (req.method === 'GET' && pathname === '/api/regulations') {
       sendJson(res, 200, { regulations: await loadRegulations() });
       return;
     }
 
-    if (req.method === 'GET' && req.url === '/api/organizations') {
+    if (req.method === 'GET' && pathname === '/api/organizations') {
       sendJson(res, 200, { organizations: await loadOrganizations() });
       return;
     }
 
-    if (req.method === 'GET' && req.url === '/api/eval/dataset') {
+    if (req.method === 'GET' && pathname === '/api/eval/dataset') {
       sendJson(res, 200, {
         dataset: await loadEvalDataset(),
         presets: {
@@ -284,7 +287,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台四：一键批量 Eval 自动化评测接口（支持任意 Prompt 版本回归跑分）
-    if (req.method === 'POST' && req.url === '/api/eval/run') {
+    if (req.method === 'POST' && pathname === '/api/eval/run') {
       const apiKey = (req.headers['x-api-key'] || '').toString().trim();
       if (!apiKey) return sendJson(res, 401, { error: '请先在右上角填写阿里云百炼 API Key。' });
       const { version_name, system_prompt, use_xml_isolation, enforce_json } = await readJsonBody(req);
@@ -378,7 +381,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台一：节点 3 AI 质检
-    if (req.method === 'POST' && req.url === '/api/audit') {
+    if (req.method === 'POST' && pathname === '/api/audit') {
       const apiKey = (req.headers['x-api-key'] || '').toString().trim();
       if (!apiKey) return sendJson(res, 401, { error: '请先在右上角填写阿里云百炼 API Key。' });
       const order = await readJsonBody(req);
@@ -404,7 +407,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台一：节点 5 RAG + 公文起草
-    if (req.method === 'POST' && req.url === '/api/notice') {
+    if (req.method === 'POST' && pathname === '/api/notice') {
       const apiKey = (req.headers['x-api-key'] || '').toString().trim();
       if (!apiKey) return sendJson(res, 401, { error: '缺少阿里云百炼 API Key。' });
       const { order, auditResult } = await readJsonBody(req);
@@ -430,7 +433,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台二：RAG 政策问答
-    if (req.method === 'POST' && req.url === '/api/rag-qa') {
+    if (req.method === 'POST' && pathname === '/api/rag-qa') {
       const apiKey = (req.headers['x-api-key'] || '').toString().trim();
       if (!apiKey) return sendJson(res, 401, { error: '请先在右上角填写阿里云百炼 API Key。' });
       const { question } = await readJsonBody(req);
@@ -455,7 +458,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台三：养老监管督导 Agent（原生 Tool Calling 多步规划 + 高风险工具强制拦截）
-    if (req.method === 'POST' && req.url === '/api/agent') {
+    if (req.method === 'POST' && pathname === '/api/agent') {
       const apiKey = (req.headers['x-api-key'] || '').toString().trim();
       if (!apiKey) return sendJson(res, 401, { error: '请先在右上角填写阿里云百炼 API Key。' });
       const { question } = await readJsonBody(req);
@@ -565,7 +568,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 工作台三：人工二次确认执行高风险工具
-    if (req.method === 'POST' && req.url === '/api/agent/confirm') {
+    if (req.method === 'POST' && pathname === '/api/agent/confirm') {
       const { tool_name, args, approved } = await readJsonBody(req);
       if (!approved) {
         sendJson(res, 200, { message: `监管科长已驳回高风险动作 [${tool_name}]，系统未作任何变更。` });
@@ -596,8 +599,12 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     sendJson(res, err.statusCode || 500, { error: err.message || '服务内部错误' });
   }
-});
+}
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`居家养老智能监管工作台 V3.0 (Workflow + RAG + Agent) 已启动: http://127.0.0.1:${PORT}`);
-});
+// 仅在直接通过 node server.mjs 启动时监听本地端口
+if (process.argv[1] === __filename) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`居家养老智能监管工作台 V4.0 (Workflow + RAG + Agent + Eval) 已启动: http://127.0.0.1:${PORT}`);
+  });
+}
